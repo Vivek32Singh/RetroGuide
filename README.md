@@ -1,6 +1,6 @@
-# RetroGuide — Phase 1
+# RetroGuide
 
-A standalone, bounded-batch molecular ingestion and representation package for pharmaceutical research prototypes. Data provider: [USearchMolecules](https://github.com/unum-science/USearchMolecules). No model training, ANN index, frontend, agent or retrosynthesis is included yet.
+A Python CLI for molecular ingestion and exact similarity search over [USearchMolecules](https://github.com/unum-science/USearchMolecules) data.
 
 ## Quick start (macOS/Linux; Windows PowerShell commands are equivalent with paths on one line)
 
@@ -13,21 +13,40 @@ uv run pytest -q
 uv run retroguide --help
 ```
 
-`uv sync` generates `uv.lock` locally; commit it for subsequent reproducible installs with `uv sync --locked`. The archive has dependency bounds, not a resolved lockfile, because dependencies could not be fetched in the authoring environment.
+## RetroX dashboard
 
-### 1. Optional offline smoke test
-
-After dependencies are installed, generate a tiny synthetic Parquet fixture (not actual USearchMolecules data), then inspect and ingest it:
+With the first example shard in `data/raw/example/parquet/`, start the local web app from the project root. If needed, download the shard once with `uv run retroguide download --collection example --shard 0`.
 
 ```sh
-uv run python scripts/make_fixture.py
-uv run retroguide inspect data/fixture/0000000000-0001000000.parquet
-uv run retroguide ingest --collection example --shard data/fixture/0000000000-0001000000.parquet --output artifacts/fixture --sample-size 4 --batch-size 2 --verify-rows-per-shard -1
+uv run retroguide dashboard
 ```
 
-Expected fixture counts: four rows scanned, three unique molecules, one duplicate; no rejects. These are fixture design expectations, not measured production results. Local fixture provenance is declared by the caller and is not verified catalogue membership.
+Open [RetroX](http://127.0.0.1:8000) in your browser. The page starts with aspirin. Enter a SMILES string or choose an example, then select any match to see its structure, copy its SMILES or search again. **Export CSV** downloads the displayed results. The dashboard reads the raw shard directly and uses the same ranking as the CLI.
 
-### 2. Real development data
+Use `--port 8001` to change the port or `--shard path/to/file.parquet` to choose a different raw shard. Press Ctrl+C to stop the server.
+
+To run the dashboard in Docker, rebuild the image with the dashboard included and mount your data read-only.
+
+```sh
+docker build -f DockerFile -t retroguide:dashboard .
+docker run --rm -p 127.0.0.1:8000:8000 -v "$(pwd)/data:/app/data:ro" retroguide:dashboard dashboard --host 0.0.0.0
+```
+
+## Search by SMILES
+
+From the project root, run the following command to find the ten closest matches to aspirin in the first example shard. If the file is missing, download it once with `uv run retroguide download --collection example --shard 0`. Search reads the raw file directly, so ingestion is optional.
+
+```sh
+uv run retroguide search 'CC(=O)Oc1ccccc1C(=O)O'
+```
+
+Run `uv run retroguide search` for an interactive SMILES prompt. Pass `--top-k 5` for five results or `--shard path/to/file.parquet` to search a different raw shard.
+
+The table shows rank, molecular formula and Tanimoto similarity as a percentage. Search compares the query's ECFP4 fingerprint against every record in batches, using source order to break ties. Each row represents the full record, including any disconnected components. Different structures can share a formula or fingerprint.
+
+## Ingestion
+
+### 1. Download and ingest real molecular data
 
 ```sh
 uv run retroguide download --collection example --shard 0
@@ -44,17 +63,15 @@ uv run retroguide ingest --collection example --shard data/raw/example/parquet/0
 
 For `pubchem` or `real`, change both the collection and shard path. Use distinct immutable output directories. Shard names follow the documented million-row convention; final irregular shards are accepted locally if explicitly supplied and named as upstream. A nonexistent generated shard URL fails; there is no automatic bucket listing.
 
-### 3. Inspect output
+### 2. Review the ingestion report
 
-```sh
-uv run python scripts/inspect_artifacts.py artifacts/example-10k
-```
+Open `manifest.json` in the output directory (for example, `artifacts/example-10k/manifest.json`) to review the results.
 
 The manifest records timings, sampled RSS, counts, dependency versions, source hashes, declared/verified-download provenance, and artifact hashes. `--verify-rows-per-shard 128` compares the first 128 accepted fingerprint records in each shard with locally regenerated fingerprints. All rows undergo length/type and padding checks, but unsampled rows have not been regenerated. Use `--verify-rows-per-shard -1` for exhaustive compatibility checks. Mismatches in checked rows abort the run. Real shards may reveal RDKit/version or upstream representation incompatibilities: do not bypass checks to force ingestion.
 
 ## Design
 
-`cli.py` routes commands. `ingestion/sources.py` maps dataset names; `download.py` streams public S3 objects; `pipeline.py` validates/reads batches, calls `chemistry/identity.py` and `fingerprints.py`, tracks duplicates with SQLite and writes outputs; `reader.py` exposes bounded metadata batches and read-only memmapped fingerprints. `retrieval/`, `ranking/` and `api/` are intentionally empty namespaces for later phases.
+`cli.py` routes commands. `ingestion/sources.py` maps dataset names and `download.py` streams public S3 objects. `pipeline.py` validates batches, calls `chemistry/identity.py` and `fingerprints.py`, tracks duplicates with SQLite and writes outputs. `reader.py` exposes metadata batches and read-only memory-mapped fingerprints. `retrieval/search.py` ranks records in a raw Parquet shard.
 
 Read [artifact schema](docs/schema.md), [upstream notes](docs/upstream.md) and [verification status](docs/verification.md).
 

@@ -4,8 +4,30 @@ from pathlib import Path
 from datetime import datetime, timezone
 import json
 import logging
+import os
 import sys
-from .ingestion.sources import COLLECTIONS
+from .ingestion.sources import COLLECTIONS, DEFAULT_SEARCH_SHARD
+
+
+def _print_matches(matches):
+    from .chemistry.formula import display_formula
+    from .chemistry.identity import parse_smiles
+
+    if not matches:
+        print("No records in this shard.")
+        return
+    formulas = [display_formula(parse_smiles(m.smiles)) for m in matches]
+    rank_width = max(len("Rank"), len(str(len(matches))))
+    width = max(len("Molecular formula"), *map(len, formulas))
+    bold = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+    print(f"| {'Rank':<{rank_width}} | {'Molecular formula':<{width}} | Similarity score |")
+    print(f"| {'-' * rank_width} | {'-' * width} | ---------------- |")
+    for rank, (formula, match) in enumerate(zip(formulas, matches), 1):
+        score = f"{match.score:.2%}"
+        padding = " " * (len("Similarity score") - len(score))
+        if bold:
+            score = f"\033[1m{score}\033[0m"
+        print(f"| {rank:<{rank_width}} | {formula:<{width}} | {score}{padding} |")
 
 
 class JsonFormatter(logging.Formatter):
@@ -33,6 +55,15 @@ def parser():
     g.add_argument("--verify-rows-per-shard", type=int, default=128, help="-1 verifies all structurally valid rows")
     f = sub.add_parser("fingerprint", help="generate a query fingerprint")
     f.add_argument("smiles")
+    s = sub.add_parser("search", help="rank molecules by ECFP4 Tanimoto similarity")
+    s.add_argument("smiles", nargs="?", help="query SMILES (prompt if omitted)")
+    s.add_argument("--top-k", type=int, default=10, help="number of results (default: 10)")
+    dashboard = sub.add_parser("dashboard", help="serve the local similarity search dashboard")
+    dashboard.add_argument("--host", default="127.0.0.1", help="bind address (default: %(default)s)")
+    dashboard.add_argument("--port", type=int, default=8000, help="HTTP port (default: %(default)s)")
+    for command in (s, dashboard):
+        command.add_argument("--shard", type=Path, default=DEFAULT_SEARCH_SHARD,
+                             help="raw Parquet shard (default: %(default)s)")
     return p
 
 
@@ -61,6 +92,14 @@ def main(argv=None):
         elif args.command == "fingerprint":
             from .chemistry.fingerprints import query_ecfp4
             print(query_ecfp4(args.smiles).hex())
+        elif args.command == "search":
+            from .retrieval.search import search
+            smiles = args.smiles if args.smiles is not None else input("Enter SMILES: ").strip()
+            _print_matches(search(smiles, args.shard, args.top_k))
+        elif args.command == "dashboard":
+            import uvicorn
+            from .api.dashboard import create_app
+            uvicorn.run(create_app(args.shard), host=args.host, port=args.port)
     except Exception as exc:
         logging.getLogger(__name__).error("command_failed", extra={"details": {"error": str(exc), "type": type(exc).__name__}})
         return 1

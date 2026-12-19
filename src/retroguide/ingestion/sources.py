@@ -15,6 +15,9 @@ def shard_name(index: int) -> str:
     return f"{start:010d}-{start + SHARD_ROWS:010d}.parquet"
 
 
+DEFAULT_SEARCH_SHARD = Path("data/raw/example/parquet") / shard_name(0)
+
+
 def object_key(collection: str, name: str) -> str:
     if collection not in COLLECTIONS or not SHARD_PATTERN.fullmatch(name):
         raise ValueError("invalid collection or 2D shard filename")

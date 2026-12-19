@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RetroX · Molecular similarity search</title>
+  <link rel="stylesheet" href="/static/dashboard.css">
+  <script defer src="/static/dashboard.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="molecule" viewBox="0 0 24 24"><path d="m4 9 7-4 7 4v8l-7 4-7-4zM7 11v4m4 3 4-2m-4-8 4 2m3-1 4-3"/></symbol>
+    <symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h9M9 18h6M3 6h1m-1 6h1m-1 6h1"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap toolbar">
+      <div class="brand">
+        <svg viewBox="0 0 40 42" aria-hidden="true">
+          <path d="M20 4 35 12.5v17L20 38 5 29.5v-17Z" fill="none" stroke="currentColor" stroke-width="3.6"/>
+          <path d="m5 29.5 15-8.5V4m0 17 15 8.5" fill="none" stroke="currentColor" stroke-width="3.6"/>
+          <circle cx="20" cy="21" r="5" fill="currentColor"/>
+          <circle cx="20" cy="4" r="4" fill="currentColor"/>
+          <circle cx="35" cy="29.5" r="4" fill="currentColor"/>
+          <circle cx="5" cy="29.5" r="4" fill="currentColor"/>
+        </svg>
+        <span>Retro<b>X</b></span>
+      </div>
+      <div class="dataset"><svg><use href="#db"/></svg><span id="record-count">Local dataset</span></div>
+      <button class="icon" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode"><svg><use href="#moon"/></svg></button>
+      <button class="icon" id="help" aria-label="How similarity works" title="How similarity works"><svg><use href="#info"/></svg></button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Molecular similarity search</h1>
+    <form id="search-form">
+      <div class="field">
+        <svg><use href="#molecule"/></svg>
+        <input id="smiles" aria-label="Query SMILES" placeholder="Enter a SMILES string" maxlength="2048" spellcheck="false" autocomplete="off" autocapitalize="off" required>
+        <button class="icon" type="button" id="clear" title="Clear input" aria-label="Clear input"><svg><use href="#close"/></svg></button>
+      </div>
+      <div class="limit">
+        <select aria-label="Number of results" id="limit">
+          <option value="5">Top 5</option><option value="10" selected>Top 10</option>
+          <option value="20">Top 20</option><option value="50">Top 50</option>
+        </select>
+        <svg><use href="#down"/></svg>
+      </div>
+      <button class="primary" id="submit"><svg><use href="#search"/></svg><span>Search</span></button>
+    </form>
+    <div id="examples"><span>Examples</span></div>
+    <p id="status" role="status" aria-live="polite">Reading the local dataset…</p>
+    <section class="workspace" id="workspace" hidden>
+      <aside class="panel">
+        <div class="panel-head"><svg><use href="#molecule"/></svg><h2>Query molecule</h2></div>
+        <div id="query"></div>
+      </aside>
+      <section class="panel results">
+        <div class="panel-head">
+          <svg><use href="#list"/></svg><h2>Similar molecules</h2><span class="badge" id="total"></span>
+          <button id="export"><svg><use href="#download"/></svg>Export CSV</button>
+        </div>
+        <table>
+          <thead><tr><th>Rank</th><th>Structure</th><th>Molecular formula</th><th>Similarity score</th><th aria-label="View details"></th></tr></thead>
+          <tbody id="matches"></tbody>
+        </table>
+        <p id="empty" hidden>This shard has no records.</p>
+      </section>
+    </section>
+  </main>
+
+  <template id="molecule-card">
+    <div class="visual">
+      <img alt="2D molecular structure">
+      <button class="icon enlarge" aria-label="Enlarge structure" title="Enlarge structure"><svg><use href="#expand"/></svg></button>
+    </div>
+    <div class="details">
+      <h3></h3>
+      <dl><dt>Molecular formula</dt><dd class="formula"></dd><dt>Molecular weight</dt><dd class="weight"></dd></dl>
+      <div class="smiles-label">SMILES <button class="icon copy" title="Copy SMILES" aria-label="Copy SMILES"><svg><use href="#copy"/></svg></button></div>
+      <code></code>
+    </div>
+  </template>
+  <template id="match-row">
+    <tr>
+      <td class="rank"></td>
+      <td><img alt=""></td>
+      <td class="formula"></td>
+      <td><div class="similarity"><div class="track"><div></div></div><strong></strong></div></td>
+      <td><button class="icon"><svg><use href="#chevron"/></svg></button></td>
+    </tr>
+  </template>
+  <dialog id="detail" aria-labelledby="dialog-title">
+    <div class="panel-head"><h2 id="dialog-title"></h2><button class="icon dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div id="detail-content"></div>
+    <button class="primary" id="reuse"><svg><use href="#search"/></svg>Search this molecule</button>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="panel-head"><h2 id="guide-title">How similarity works</h2><button class="icon dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <article>
+      <p>Enter a SMILES string or pick an example. RetroX compares its 2,048-bit ECFP4 fingerprint with every record in your local shard.</p>
+      <p>The Tanimoto score measures how many active fingerprint bits two structures share out of all the bits active in either structure. Ties follow the original file order.</p>
+      <p>Scores include every component in a record. The fingerprint ignores chirality, so even 100% similarity does not prove chemical identity or equivalent biological activity.</p>
+      <p>Select any result to see its structure and SMILES, or use it as the next query.</p>
+    </article>
+  </dialog>
+</body>
+</html>
