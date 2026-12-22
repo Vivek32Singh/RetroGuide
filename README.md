@@ -1,6 +1,6 @@
-# RetroX
+# RetroGuide
 
-RetroX is a local retrosynthesis dashboard. Enter a molecule’s SMILES to view its structure, formula and molecular weight, or paste a reaction to inspect bond changes.
+RetroGuide is a local retrosynthesis dashboard. Enter a molecule’s SMILES to view its structure, formula and molecular weight, or paste a reaction to inspect bond changes.
 
 **Prediction coverage is limited to one rule for simple acyclic alcohols.** If the rule finds no match, the dashboard checks for the exact product in the optional USPTO-50K training data. No trained model is connected yet.
 
@@ -35,8 +35,8 @@ uv run retroguide dataset inspect --name uspto50k
 ## Run with Docker
 
 ```sh
-docker build -f DockerFile -t retrox .
-docker run --rm -p 127.0.0.1:8001:8000 -v "$PWD/data:/app/data:ro" retrox dashboard --host 0.0.0.0
+docker build -f DockerFile -t retroguide .
+docker run --rm -p 127.0.0.1:8001:8000 -v "$PWD/data:/app/data:ro" retroguide dashboard --host 0.0.0.0
 ```
 
 Open [localhost:8001](http://127.0.0.1:8001).

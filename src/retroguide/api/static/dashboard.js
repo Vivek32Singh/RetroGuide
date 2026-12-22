@@ -22,10 +22,15 @@ function setTheme(dark) {
   $("#theme use").setAttribute("href", dark ? "#sun" : "#moon");
   $("#theme").setAttribute("aria-pressed", String(dark));
 }
-setTheme(localStorage.getItem("retrox-theme") === "dark");
+// Preserve the theme selected before the rename.
+if (localStorage.getItem("retroguide-theme") === null) {
+  const previous = localStorage.getItem("retrox-theme");
+  if (previous !== null) localStorage.setItem("retroguide-theme", previous);
+}
+setTheme(localStorage.getItem("retroguide-theme") === "dark");
 $("#theme").onclick = () => {
   const dark = !document.documentElement.classList.contains("dark");
-  localStorage.setItem("retrox-theme", dark ? "dark" : "light");
+  localStorage.setItem("retroguide-theme", dark ? "dark" : "light");
   setTheme(dark);
 };
 $("#help").onclick = () => $("#guide").showModal();
@@ -205,7 +210,7 @@ async function run(smiles, row = null) {
   } catch (error) {
     status.className = "error";
     status.textContent = error instanceof TypeError || error instanceof SyntaxError
-      ? "Check that the RetroX server is running and try again." : error.message;
+      ? "Check that the RetroGuide server is running and try again." : error.message;
   } finally {
     controls.forEach(control => control.disabled = false);
   }
@@ -221,7 +226,7 @@ function download(name, blob) {
 }
 $("#save-target").onclick = () => {
   const {image, ...target} = current;
-  download("retrox-target.json", new Blob([JSON.stringify(target, null, 2)], {type: "application/json"}));
+  download("retroguide-target.json", new Blob([JSON.stringify(target, null, 2)], {type: "application/json"}));
 };
 $("#target-form").onsubmit = event => {
   event.preventDefault();

@@ -22,7 +22,7 @@ class ReactionRequest(BaseModel):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="RetroX", docs_url=None, redoc_url=None)
+    app = FastAPI(title="RetroGuide", docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @app.get("/")
