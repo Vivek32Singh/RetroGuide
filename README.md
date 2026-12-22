@@ -1,8 +1,24 @@
 # RetroGuide
 
-RetroGuide is a local retrosynthesis dashboard. Enter a molecule’s SMILES to view its structure, formula and molecular weight, or paste a reaction to inspect bond changes.
+RetroGuide is a retrosynthesis platform in development for researchers exploring how to synthesize a selected drug candidate. The goal is to start with the candidate’s SMILES, compare possible synthesis routes and simulate a chosen route in a virtual wet lab.
 
-**Prediction coverage is limited to one rule for simple acyclic alcohols.** If the rule finds no match, the dashboard checks for the exact product in the optional USPTO-50K training data. No trained model is connected yet.
+## Project overview
+
+```mermaid
+flowchart TD
+    A["Drug candidate · SMILES"] --> B["Verify molecular structure"]
+    B --> C["Predict molecular properties"]
+    B --> D["Predict reactants and plan multi-step routes"]
+    D --> E["Rank routes and review evidence for each step"]
+    E --> F["Estimate quantities, temperature and reaction time"]
+    C --> G["Virtual wet lab"]
+    F --> G
+    G --> H["Compare simulated outcomes and uncertainty"]
+```
+
+**Available today.** The local dashboard displays molecular structures, calculates formula and molecular weight, and highlights bond changes in supplied reactions. For simple acyclic alcohols, one rule suggests reactants. When the rule finds no match, the dashboard checks the optional USPTO-50K training data for the exact product.
+
+**Planned.** Machine learning models will propose reactants for unseen targets and predict molecular properties. The route planner will work backward toward starting materials. The virtual wet lab will let users vary conditions and compare predicted outcomes for reactions supported by experimental data.
 
 ## Run locally
 
