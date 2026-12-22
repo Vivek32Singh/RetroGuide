@@ -8,9 +8,7 @@ const examples = new Map([
   ["CC(=O)Nc1ccc(O)cc1", "Paracetamol"],
 ]);
 const input = $("#smiles");
-const limit = $("#limit");
 const detail = $("#detail");
-const percent = n => (n * 100).toFixed(2) + "%";
 let current;
 
 function setTheme(dark) {
@@ -57,41 +55,22 @@ function moleculeCard(molecule) {
   return card;
 }
 
-function inspect(molecule, rank) {
-  $("#dialog-title").textContent = rank ? "Match " + rank + " · " + percent(molecule.score) : "Query molecule";
+function inspect(molecule) {
   $("#detail-content").replaceChildren(moleculeCard(molecule));
-  $("#reuse").hidden = !rank;
-  $("#reuse").onclick = () => {
-    detail.close();
-    run(molecule.smiles);
-    window.scrollTo(0, 0);
-  };
   detail.showModal();
 }
 
 function render(data) {
-  $("#record-count").textContent = data.count.toLocaleString("en-US") + " records";
-  $("#query").replaceChildren(moleculeCard(data.query));
-  $("#total").textContent = data.matches.length;
-  $("#empty").hidden = data.matches.length > 0;
-  $("#export").disabled = data.matches.length === 0;
-  const rows = data.matches.map((match, index) => {
-    const row = $("#match-row").content.firstElementChild.cloneNode(true);
-    row.querySelector(".rank").textContent = index + 1;
-    row.querySelector("img").src = match.image;
-    row.querySelector(".formula").textContent = match.formula;
-    row.querySelector("strong").textContent = percent(match.score);
-    row.querySelector(".track div").style.width = percent(match.score);
-    row.querySelector("button").setAttribute("aria-label", "Inspect match " + (index + 1));
-    row.onclick = () => inspect(match, index + 1);
-    return row;
-  });
-  $("#matches").replaceChildren(...rows);
+  $("#query").replaceChildren(moleculeCard(data));
+  $("#canonical").textContent = data.canonical_cxsmiles;
+  $("#inchikey").textContent = data.inchikey || "Unavailable";
+  $("#components").textContent = data.components;
+  $("#component-warning").hidden = data.components === 1;
 }
 
 async function run(smiles) {
   const status = $("#status");
-  const controls = document.querySelectorAll("form input, form button, form select, #examples button");
+  const controls = document.querySelectorAll("form input, form button, #examples button");
   controls.forEach(control => control.disabled = true);
   input.value = smiles;
   document.querySelectorAll("#examples button").forEach(button => {
@@ -100,15 +79,15 @@ async function run(smiles) {
   $("#workspace").hidden = true;
   status.hidden = false;
   status.className = "";
-  status.textContent = "Searching the local dataset…";
+  status.textContent = "Preparing structure…";
   try {
-    const response = await fetch("/api/search", {
+    const response = await fetch("/api/target", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({smiles, top_k: Number(limit.value)}),
+      body: JSON.stringify({smiles}),
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check the SMILES and result count.");
+    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check the SMILES string.");
     render(data);
     current = data;
     status.hidden = true;
@@ -116,25 +95,25 @@ async function run(smiles) {
   } catch (error) {
     status.className = "error";
     status.textContent = error instanceof TypeError || error instanceof SyntaxError
-      ? "Search unavailable. Check that the RetroX server is running and try again." : error.message;
+      ? "Check that the RetroX server is running and try again." : error.message;
   } finally {
     controls.forEach(control => control.disabled = false);
   }
 }
 
-$("#export").onclick = () => {
-  const rows = current.matches.map((m, i) => [i + 1, m.formula, percent(m.score), m.smiles]);
-  rows.unshift(["Rank", "Molecular formula", "Similarity score", "SMILES"]);
-  const csv = rows.map(row => row.map(v => '"' + String(v).replaceAll('"', '""') + '"').join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob(["\uFEFF", csv], {type: "text/csv;charset=utf-8"}));
+function download(name, blob) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "retrox-matches.csv";
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$("#save-target").onclick = () => {
+  const {image, ...target} = current;
+  download("retrox-target.json", new Blob([JSON.stringify(target, null, 2)], {type: "application/json"}));
 };
-
-$("#search-form").onsubmit = event => {
+$("#target-form").onsubmit = event => {
   event.preventDefault();
   run(input.value.trim());
 };

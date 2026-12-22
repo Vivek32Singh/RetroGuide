@@ -3,14 +3,11 @@ import asyncio
 import json
 
 import pytest
-import pyarrow as pa
-import pyarrow.parquet as pq
 
 from retroguide.api.dashboard import create_app
-from retroguide.chemistry.fingerprints import query_ecfp4
 
 
-def post_search(app, payload):
+def post(app, payload, path="/api/target"):
     async def request():
         events = []
 
@@ -20,7 +17,7 @@ def post_search(app, payload):
         async def send(message):
             events.append(message)
 
-        await app({"type": "http", "method": "POST", "path": "/api/search",
+        await app({"type": "http", "method": "POST", "path": path,
                    "query_string": b"", "headers": [(b"content-type", b"application/json")]},
                   receive, send)
         return events[0]["status"], json.loads(events[1]["body"])
@@ -28,28 +25,36 @@ def post_search(app, payload):
     return asyncio.run(request())
 
 
-def test_dashboard_ranks_and_draws_matches(tmp_path):
-    shard = tmp_path / "test.parquet"
-    aspirin = "CC(=O)Oc1ccccc1C(=O)O"
-    smiles = ["CCO", aspirin + ".O.[Al]"]
-    pq.write_table(pa.table({"smiles": smiles, "ecfp4": [query_ecfp4(s) for s in smiles]}), shard)
-    status, data = post_search(create_app(shard), {"smiles": aspirin, "top_k": 1})
-    assert status == 200
-    assert data["count"] == 2
-    assert data["query"]["formula"] == "C₉H₈O₄"
-    assert data["query"]["weight"] == pytest.approx(180.16)
-    match, = data["matches"]
-    assert match["score"] == pytest.approx(24 / 26)
-    assert match["formula"] == "C₉H₁₀AlO₅"
-    assert match["image"].startswith("data:image/svg+xml;base64,")
-
-
-@pytest.mark.parametrize("payload,expected", [
-    ({"smiles": "not-a-molecule"}, 400),
-    ({"smiles": "CCO", "top_k": 51}, 422),
-    ({"smiles": "CCO"}, 503),
+@pytest.mark.parametrize("smiles,expected", [
+    ("not-a-molecule", 400),
+    ("", 422),
+    ("C" * 2049, 422),
 ])
-def test_dashboard_errors(tmp_path, payload, expected):
-    status, data = post_search(create_app(tmp_path / "missing.parquet"), payload)
+def test_dashboard_errors(smiles, expected):
+    status, data = post(create_app(), {"smiles": smiles})
     assert status == expected
     assert data["detail"]
+
+
+def test_removed_search_endpoint():
+    assert post(create_app(), {"smiles": "CCO"}, "/api/search")[0] == 404
+
+
+def test_target_without_shards(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    app = create_app()
+    status, data = post(app, {"smiles": " OCC "})
+    assert status == 200
+    assert data["canonical_cxsmiles"] == "CCO"
+    assert data["formula"] == "C₂H₆O"
+    assert data["components"] == 1
+    assert data["image"].startswith("data:image/svg+xml;base64,")
+    assert "matches" not in data
+
+
+def test_target_preserves_components_and_stereochemistry():
+    app = create_app()
+    first, second = [post(app, {"smiles": s})[1]
+                     for s in ("F[C@H](Cl)Br.O", "F[C@@H](Cl)Br.O")]
+    assert first["components"] == second["components"] == 2
+    assert first["canonical_cxsmiles"] != second["canonical_cxsmiles"]

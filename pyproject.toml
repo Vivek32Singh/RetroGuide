@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "retroguide"
 version = "0.1.0"
-description = "Bounded-memory molecular ingestion and representation infrastructure"
+description = "Local molecular target preparation for retrosynthesis research"
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
 dependencies = [
@@ -15,7 +15,6 @@ dependencies = [
     "psutil>=6,<8",
     "pandas>=3.1.2",
     "duckdb>=2.0.1",
-    "usearch==2.26.5",
     "fastapi>=0.168.1",
     "uvicorn>=0.57.0",
     "streamlit>=1.68.0",

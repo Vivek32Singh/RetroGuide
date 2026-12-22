@@ -32,7 +32,7 @@ def test_ingestion_alignment_duplicates_and_rejects(tmp_path):
             row('CCO',5) | {'smiles':'invalid'}, row('CCO',6) | {'ecfp4':bytes(256)}]
     p = shard(tmp_path, rows)
     out = tmp_path / 'output'
-    report = ingest(IngestConfig('example',(p,),out,6,2,-1))
+    report = ingest(IngestConfig('pubchem',(p,),out,6,2,-1))
     assert report['counts'] == dict(rows_scanned=6,unique_molecules=3,invalid_molecules=1,
         invalid_source_keys=0,invalid_fingerprints=1,duplicate_rows=1,fingerprint_rows_verified=4)
     meta = pq.read_table(out/'molecules.parquet').to_pylist()
@@ -48,7 +48,7 @@ def test_ingestion_alignment_duplicates_and_rejects(tmp_path):
     assert report['sources'][0]['provenance_status'] == 'user_declared_local'
     assert json.loads((out/'manifest.json').read_text())['dataset_version'] == report['dataset_version']
     with pytest.raises(FileExistsError):
-        ingest(IngestConfig('example',(p,),out))
+        ingest(IngestConfig('pubchem',(p,),out))
 
 
 def test_scan_limit_and_deterministic_version(tmp_path):
@@ -66,6 +66,6 @@ def test_fingerprint_mismatch_never_publishes_partial_output(tmp_path):
     p = shard(tmp_path,[r])
     out = tmp_path/'failed'
     with pytest.raises(FingerprintError):
-        ingest(IngestConfig('real',(p,),out,1,1,-1))
+        ingest(IngestConfig('pubchem',(p,),out,1,1,-1))
     assert not out.exists()
     assert not list(tmp_path.glob('.failed.*'))

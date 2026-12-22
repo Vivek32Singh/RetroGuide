@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 BUCKET = "usearch-molecules"
-COLLECTIONS = {"example": "mixed_example", "pubchem": "pubchem", "real": "enamine_real_make_on_demand"}
+COLLECTIONS = {"pubchem": "pubchem"}
 SHARD_PATTERN = re.compile(r"^\d{10}-\d{10}\.parquet$")
 SHARD_ROWS = 1_000_000
 
@@ -13,9 +13,6 @@ def shard_name(index: int) -> str:
         raise ValueError("shard index outside supported range 0–9998")
     start = index * SHARD_ROWS
     return f"{start:010d}-{start + SHARD_ROWS:010d}.parquet"
-
-
-DEFAULT_SEARCH_SHARD = Path("data/raw/example/parquet") / shard_name(0)
 
 
 def object_key(collection: str, name: str) -> str:
