@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>RetroX · Retrosynthesis target</title>
+  <title>RetroX · Reaction explorer</title>
   <link rel="stylesheet" href="/static/dashboard.css">
   <script defer src="/static/dashboard.js"></script>
 </head>
@@ -33,30 +33,46 @@
         </svg>
         <span>Retro<b>X</b></span>
       </div>
-      <div class="dataset"><svg><use href="#molecule"/></svg><span>Local analysis</span></div>
+      <button id="training" title="Browse the local USPTO-50K training reactions" aria-pressed="false">
+        <svg><use href="#list"/></svg><span>Browse dataset</span>
+      </button>
       <button class="icon" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode"><svg><use href="#moon"/></svg></button>
       <button class="icon" id="help" aria-label="Help" title="Help"><svg><use href="#info"/></svg></button>
     </div>
   </header>
 
   <main class="wrap">
-    <h1>Retrosynthesis target</h1>
+    <h1>Reaction explorer</h1>
     <form id="target-form">
       <div class="field">
         <svg><use href="#molecule"/></svg>
-        <input id="smiles" aria-label="Query SMILES" placeholder="Enter a SMILES string" maxlength="2048" spellcheck="false" autocomplete="off" autocapitalize="off" required>
+        <input id="smiles" aria-label="Target or reaction SMILES" placeholder="Enter target or reaction SMILES" maxlength="8192" spellcheck="false" autocomplete="off" autocapitalize="off" required>
         <button class="icon" type="button" id="clear" title="Clear input" aria-label="Clear input"><svg><use href="#close"/></svg></button>
       </div>
       <button class="primary" id="submit"><svg><use href="#magnifier"/></svg><span>Analyze</span></button>
     </form>
-    <div id="examples"><span>Examples</span></div>
+    <div id="examples"><span>Compounds</span></div>
     <p id="status" role="status" aria-live="polite">Preparing structure…</p>
     <section class="workspace" id="workspace" hidden>
       <aside class="panel">
         <div class="panel-head"><svg><use href="#molecule"/></svg><h2>Query molecule</h2></div>
         <div id="query"></div>
       </aside>
-      <section class="panel">
+      <div class="results">
+      <section class="panel" id="reaction-panel" aria-labelledby="reaction-title">
+        <div class="panel-head">
+          <svg><use href="#molecule"/></svg><h2 id="reaction-title">Reaction</h2>
+          <span id="source"></span>
+        </div>
+        <div id="scheme"></div>
+        <div class="explanation">
+          <p id="note"></p>
+          <div id="paging" hidden>
+            <button id="previous">← Previous</button><button id="next">Next record →</button>
+          </div>
+        </div>
+      </section>
+      <section class="panel" id="identity-panel">
         <div class="panel-head">
           <svg><use href="#list"/></svg><h2>Target identity</h2>
           <button id="save-target"><svg><use href="#download"/></svg>Export JSON</button>
@@ -66,9 +82,10 @@
           <div>InChIKey<code id="inchikey"></code></div>
           <div>Disconnected components<code id="components"></code></div>
           <p id="component-warning" hidden>Multiple components detected. Check the intended target, including any counterions, before planning.</p>
-          <p>Review the target structure and stereochemistry before exporting. Route prediction is not connected yet.</p>
+          <p>Export includes the target structure, identifiers and calculated values.</p>
         </div>
       </section>
+      </div>
     </section>
   </main>
 
@@ -89,10 +106,12 @@
     <div id="detail-content"></div>
   </dialog>
   <dialog id="guide" aria-labelledby="guide-title">
-    <div class="panel-head"><h2 id="guide-title">Target analysis</h2><button class="icon dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="panel-head"><h2 id="guide-title">Reaction explorer</h2><button class="icon dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
     <article>
-      <p>Paste a SMILES string and select Analyze. Check the structure, formula and molecular weight before planning a route.</p>
-      <p>Export JSON saves the original and canonical structures, identifiers and calculated values. This runs locally without a dataset or prediction model.</p>
+      <p>Enter a target such as CCO or a full reaction such as C=C.O&gt;&gt;CCO. Select any molecule to enlarge it.</p>
+      <p>Simple alcohols can show suggestions from one rule. For other targets RetroX looks for an exact product in your local training data.</p>
+      <p>Browse dataset opens USPTO-50K, a collection of recorded reactions. Select a molecule to inspect or copy its SMILES.</p>
+      <p>Bond changes come from shared atom numbers. A partial mapping can hide changes. Check the mapped SMILES under Reaction details.</p>
     </article>
   </dialog>
 </body>

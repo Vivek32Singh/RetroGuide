@@ -109,3 +109,27 @@ def download(raw: Path) -> dict:
         write_json(temp / "manifest.json", report)
         temp.rename(raw)
     return report
+
+
+def find_training_product(raw: Path, canonical_target: str) -> dict | None:
+    """Find the first exact product precedent. Keep validation and test data held out."""
+    from rdkit import Chem
+
+    target = Chem.MolFromSmiles(canonical_target)
+    if target is None:
+        raise ValueError("Invalid target for product lookup")
+    count = target.GetNumHeavyAtoms()
+    for record in iter_reactions(raw, "train"):
+        product = record["reaction_smiles"].rsplit(">", 1)[1]
+        # All heavy atoms on the product side of this pinned split are bracketed.
+        # Use the count only to skip candidates. RDKit decides exact identity.
+        if "[" in product and product.count("[") != count:
+            continue
+        mol = Chem.MolFromSmiles(product)
+        if mol is None:
+            continue
+        for atom in mol.GetAtoms():
+            atom.SetAtomMapNum(0)
+        if Chem.MolToSmiles(mol) == canonical_target:
+            return record
+    return None

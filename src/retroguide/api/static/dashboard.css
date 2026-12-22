@@ -23,13 +23,14 @@ button:disabled { opacity:.65; cursor:wait }
 svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0 }
 .wrap { width:min(1180px,92%); margin:auto }
 header { background:var(--paper); border-bottom:1px solid var(--line) }
-.toolbar,.brand,.dataset,.field,#examples,.panel-head,.smiles-label { display:flex; align-items:center }
+.toolbar,.brand,.field,#examples,.panel-head,.smiles-label { display:flex; align-items:center }
 .toolbar { height:72px; gap:8px }
 .brand { gap:10px; font-size:25px; font-weight:760; letter-spacing:-1.1px; margin-right:auto }
 .brand svg { width:34px; height:36px; color:var(--accent); stroke:none }
 .brand b { color:var(--accent) }
-.dataset { padding-right:20px; border-right:1px solid var(--line); gap:8px; font-size:13px; color:var(--muted); font-weight:500; margin-right:6px }
-.dataset svg { width:16px; color:var(--accent) }
+#training { padding:7px 12px; border:1px solid var(--line); font-size:13px; margin-right:6px }
+#training[aria-pressed=true] { background:var(--mint); color:var(--accent); border-color:var(--bright) }
+#training svg { width:16px; color:var(--accent) }
 .icon { width:34px; height:34px; color:var(--muted); flex-shrink:0 }
 main { padding:34px 0 64px }
 h1 { font-size:clamp(25px,2.6vw,34px); letter-spacing:-.04em; line-height:1.2; margin-bottom:22px; font-weight:680 }
@@ -47,7 +48,10 @@ input { flex:1; min-width:0; height:100%; outline:none!important; color:var(--in
 #examples button:hover,#examples button[aria-pressed=true] { background:var(--mint); color:var(--accent); border-color:var(--bright) }
 #status { padding:44px 16px; text-align:center; color:var(--muted) }
 #status.error { color:#c44540; background:var(--paper); border-radius:12px }
-#status:not(.error)::before { content:""; display:inline-block; width:15px; height:15px; margin-right:10px; vertical-align:middle; border:2px solid var(--line); border-top-color:var(--bright); border-radius:100%; animation:spin .8s linear infinite }
+#status.choices { background:var(--paper); border:1px solid var(--line); border-radius:12px; color:var(--ink) }
+.sugar-options { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:16px }
+.sugar-options button { background:var(--mint); color:var(--accent); padding:9px 14px; border:1px solid var(--bright) }
+#status:not(.error,.choices)::before { content:""; display:inline-block; width:15px; height:15px; margin-right:10px; vertical-align:middle; border:2px solid var(--line); border-top-color:var(--bright); border-radius:100%; animation:spin .8s linear infinite }
 @keyframes spin { to { transform:rotate(360deg) } }
 .workspace { display:grid; grid-template-columns:minmax(285px,30%) minmax(0,1fr); gap:22px; align-items:start }
 .panel,dialog { background:var(--paper); border-radius:15px; border:1px solid var(--line); overflow:hidden; box-shadow:var(--shadow) }
@@ -93,7 +97,7 @@ article p+p { margin-top:12px }
   .toolbar { height:60px; gap:2px }
   .brand { font-size:21px; gap:5px }
   .brand svg { width:27px }
-  .dataset { padding-right:8px; margin-right:2px; font-size:12px; gap:4px }
+  #training { padding:5px 7px; margin-right:2px; font-size:12px; gap:4px }
   main { padding-top:22px }
   h1 { margin-bottom:16px }
   form { grid-template-columns:1fr; gap:9px }
@@ -112,3 +116,39 @@ article p+p { margin-top:12px }
   #save-target { font-size:12px; padding:6px; gap:4px }
 }
 @media(prefers-reduced-motion:reduce) { #status::before { animation:none!important } }
+
+/* Reaction diagrams */
+.workspace.reaction-only { grid-template-columns:minmax(0,1fr) }
+.results { display:grid; gap:18px; min-width:0; grid-template-columns:minmax(0,1fr) }
+#source { margin-left:auto; border-radius:16px; font-size:12px; font-weight:600; padding:5px 10px; background:var(--mint); color:var(--accent) }
+.step { padding:0 20px 14px }
+.step+.step { border-top:1px solid var(--line); padding-top:20px }
+.equation { display:grid; grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr); align-items:center; background:var(--plot); border:1px solid var(--line); border-radius:10px; padding:14px 10px }
+.role { color:var(--muted); text-align:center; font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.1em }
+.molecules { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:3px }
+.compound { flex:1 1 36%; min-width:0; padding:5px 0; display:flex; flex-direction:column; gap:0; font-size:13px; overflow-wrap:anywhere }
+.compound img { width:100%; height:132px; object-fit:contain }
+.compound span { max-width:100%; line-height:1.25 }
+.compound code { font-size:12px; color:var(--muted); max-width:95%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:5px }
+.arrow,.plus { color:var(--muted); text-align:center; font-size:19px }
+.arrow { color:var(--accent); font-size:32px }
+.changes { display:flex; align-items:center; gap:8px 20px; flex-wrap:wrap; margin-top:16px; font-size:13px }
+.changes span { display:flex; align-items:center; gap:7px }
+.changes strong { border-radius:5px; padding:3px 8px; font-size:12px; font-weight:600; background:#d5e7ff; color:#1e4c82 }
+.changes strong::first-letter { text-transform:uppercase }
+.formed strong { background:#c4f3e3; color:#086449 }
+.broken strong { background:#ffddcf; color:#903712 }
+.record { margin-top:13px; font-size:13px; color:var(--muted) }
+.record summary { cursor:pointer }
+.record code,.agents { margin-top:8px; color:var(--ink) }
+.explanation { border-top:1px solid var(--line); background:var(--subtle); padding:16px 22px; font-size:14px; color:var(--muted) }
+#paging button { color:var(--accent); margin-top:8px; display:inline-block; font-size:13px; font-weight:550 }
+#paging { display:flex; gap:20px }
+@media(max-width:640px) {
+  .step { padding:0 12px 14px }
+  .equation { grid-template-columns:minmax(0,1fr); gap:6px; padding:12px 6px }
+  .arrow { transform:rotate(90deg); justify-self:center; line-height:1 }
+  .compound img { height:100px }
+  .changes { gap:8px }
+  .explanation { padding:13px }
+}
